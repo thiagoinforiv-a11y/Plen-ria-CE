@@ -10,7 +10,7 @@
 <script src="efeitos.js"></script>
 <script src="motion.js"></script>
 <script>
-/* Família Linhares (Varjota, 2000–2024): Valderina, Cristina, Zé dos Pobres e Aristeu Linhares. Votos: TSE. */
+/* Família Linhares (Varjota, 1996–2024): Zé dos Pobres, Valderina, Cristina e Aristeu Linhares. Votos: TSE. */
 (async () => {
   const W = 1080, H = 1920, ctx = document.getElementById("c").getContext("2d");
   const D = await (await fetch("dados-linhares.json")).json(), G = await (await fetch("geo.json")).json();
@@ -21,7 +21,7 @@
   const prog = (t, a, b) => clamp((t - a) / (b - a)), vis = (t, a, b, f = 0.45) => Math.min(prog(t, a, a + f), 1 - prog(t, b - f, b));
   let seed = 3; const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
   const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
-  const S = [0, 6, 13, 20, 27, 34, 41, 48, 55, 62, 69, 76, 83, 90, 97]; window.DURACAO = S[S.length - 1];
+  const S = [0, 6, 13, 20, 27, 34, 41, 48, 55, 62, 69, 76, 83, 90, 97, 104]; window.DURACAO = S[S.length - 1];
   // projeção
   const CE = { lon: -39.35, lat: -5.25, s: 205 }, VJ = { lon: -40.52, lat: -4.172, s: 4700 }, kx = Math.cos((4.5 * Math.PI) / 180);
   const proj = (lon, lat, v, cy = H * 0.5) => [W / 2 + (lon - v.lon) * v.s * kx, cy - (lat - v.lat) * v.s];
@@ -43,7 +43,8 @@
   forma.dois = aneis([W * 0.3, W * 0.7], 820, 175);
   forma.ze = aneis([W / 2], 800, 190);
   forma.quatro = aneis([W * 0.28, W * 0.72, W * 0.28, W * 0.72].map((x) => x), 0, 0).map((p, i) => { if (p[2] === "dust") return p; const j = i % 4, a = rnd() * 6.283, r = 125 + Math.abs(gauss()) * 8; return [[W * 0.28, W * 0.72][j % 2] + Math.cos(a) * r, (j < 2 ? 650 : 1010) + Math.sin(a) * r, j === 0 ? LR : AC]; });
-  forma.linha = Array.from({ length: N }, (_, i) => { if (i > N * 0.7) return poeira(); return [RX + rnd() * (W - 2 * RX), 470 + ((i % 9) * 98) + gauss() * 2, i % 3 ? AC : LR]; });
+  forma.linha = Array.from({ length: N }, (_, i) => { if (i > N * 0.7) return poeira(); return [RX + rnd() * (W - 2 * RX), 470 + ((i % 10) * 90) + gauss() * 2, i % 3 ? AC : LR]; });
+  forma.z96 = ranking(D.z96, 600, 150, 200);
   forma.v00 = ranking(D.v00, 600, 150, 200);
   forma.v04 = ranking(D.v04, 600, 150, 200);
   forma.e08 = ranking(D.e08, 560, 150, 200);
@@ -58,7 +59,7 @@
   forma.psb = ranking(D.psb, 560, 112, 100);
   forma.ar24 = ranking(D.ar24, 600, 120, 120);
   forma.halo = aneis([W * 0.28, W * 0.72], 760, 150);
-  const KF = [[0, "poeira", 0], [1.2, "quatro", 2.4], [S[1] + 0.2, "linha", 1.8], [S[2] + 0.2, "v00", 1.8], [S[3] + 0.2, "v04", 1.8], [S[4] + 0.2, "e08", 1.8], [S[5] + 0.2, "e12", 1.8], [S[6] + 0.2, "ze12", 1.8], [S[7] + 0.2, "num", 1.8], [S[8] + 0.2, "ar16", 1.8], [S[9] + 0.2, "pedreira", 1.8], [S[10] + 0.2, "traj", 1.8], [S[11] + 0.2, "psb", 1.8], [S[12] + 0.2, "ar24", 1.8], [S[13] + 0.2, "quatro", 2.0]];
+  const KF = [[0, "poeira", 0], [1.2, "quatro", 2.4], [S[1] + 0.2, "linha", 1.8], [S[2] + 0.2, "z96", 1.8], [S[3] + 0.2, "v00", 1.8], [S[4] + 0.2, "v04", 1.8], [S[5] + 0.2, "e08", 1.8], [S[6] + 0.2, "e12", 1.8], [S[7] + 0.2, "ze12", 1.8], [S[8] + 0.2, "num", 1.8], [S[9] + 0.2, "ar16", 1.8], [S[10] + 0.2, "pedreira", 1.8], [S[11] + 0.2, "traj", 1.8], [S[12] + 0.2, "psb", 1.8], [S[13] + 0.2, "ar24", 1.8], [S[14] + 0.2, "quatro", 2.0]];
   const posicao = (t) => { let k = 0; while (k + 1 < KF.length && t >= KF[k + 1][0]) k++; const [t0, nome, dur] = KF[k]; return { ant: k ? forma[KF[k - 1][1]] : forma[nome], cur: forma[nome], t0, dur }; };
   const fundo = () => { const g = ctx.createRadialGradient(W / 2, H * 0.42, 50, W / 2, H * 0.5, H * 0.8); g.addColorStop(0, "#0f2a40"); g.addColorStop(1, "#03080e"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
   const foto = (k, x, y, r, a, cor = LR, pb = false) => { const i = img[k]; if (!i || a <= 0.01) return; const s = 0.85 + 0.15 * eout(a); ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s);
@@ -91,77 +92,82 @@
       texto(fmtv(vv(r)), W - RX, y, { tam: me ? tam + 4 : tam, w: 700, al: "right", a: al, cor: me ? LR : AC }); });
     // 0 · abertura
     texto("FAMÍLIA LINHARES", W / 2, 330, { tam: 96, w: 700, ls: 4, a: vis(t, 0.8, S[1]), brilho: 30, sobe: 1 });
-    texto("RAIO-X POLÍTICO · VARJOTA · 2000 A 2024", W / 2, 400, { tam: 32, w: 700, ls: 4, a: vis(t, 1.4, S[1]), cor: AC });
+    texto("RAIO-X POLÍTICO · VARJOTA · 1996 A 2024", W / 2, 400, { tam: 32, w: 700, ls: 4, a: vis(t, 1.4, S[1]), cor: AC });
     const quatro = (t0, t1) => [["ze", "Zé dos Pobres", 0.28, 650, true], ["val", "Valderina", 0.72, 650, true], ["cris", "Cristina Linhares", 0.28, 1010, true], ["rg", "Aristeu Linhares", 0.72, 1010, false]].forEach(([k, n, x, y, pb], j) => { const al = vis(t, t0 + j * 0.2, t1, 0.6); foto(k, W * x, y, 115, al, j ? AC : LR, pb); texto(n, W * x, y + 160, { tam: 32, w: 700, a: al }); });
     quatro(1.6, S[1]);
-    texto("20 anos de mandato de vereador na família", W / 2, 1345, { tam: 40, w: 700, a: vis(t, 2.8, S[1]), cor: LR, sobe: 1 });
-    fonte(t > S[1] && t < S[13] ? 1 : 0);
+    texto("24 anos de mandato de vereador na família", W / 2, 1345, { tam: 40, w: 700, a: vis(t, 2.8, S[1]), cor: LR, sobe: 1 });
+    fonte(t > S[1] && t < S[14] ? 1 : 0);
     // 1 · linha do tempo
     texto("A LINHA DO TEMPO", W / 2, 300, { tam: 84, w: 700, ls: 4, a: sel(t, 1), brilho: 16 });
     texto("candidaturas da família em Varjota · TSE", W / 2, 370, { tam: 32, w: 500, a: sel(t, 1, 0.5), cor: "#c9d6e3" });
-    D.linha.forEach(([a, txt, ok], k) => { const al = vis(t, S[1] + 0.6 + k * 0.1, S[2]), y = 470 + k * 98; texto(String(a), RX, y, { tam: 34, w: 700, al: "left", a: al, cor: AC }); texto(txt, RX + 110, y, { tam: 28, w: ok ? 700 : 500, al: "left", a: al, cor: ok ? LR : "#f3f1ea", max: 760 }); });
+    D.linha.forEach(([a, txt, ok], k) => { const al = vis(t, S[1] + 0.6 + k * 0.1, S[2]), y = 460 + k * 90; texto(String(a), RX, y, { tam: 34, w: 700, al: "left", a: al, cor: AC }); texto(txt, RX + 110, y, { tam: 28, w: ok ? 700 : 500, al: "left", a: al, cor: ok ? LR : "#f3f1ea", max: 760 }); });
+    // 2 · Zé 1996
+    texto("1996: ZÉ, O MAIS VOTADO", W / 2, 300, { tam: 74, w: 700, ls: 3, a: sel(t, 2), brilho: 16 });
+    texto("vereador · os mais votados da cidade", W / 2, 370, { tam: 32, w: 500, a: sel(t, 2, 0.5), cor: "#c9d6e3" });
+    rankTxt(D.z96, 2, 600, 150, 38);
+    texto("José Ferreira Linhares · PSDB · 927 votos · eleito", W / 2, 1345, { tam: 40, w: 700, a: vis(t, S[2] + 2.4, S[3]), cor: LR, sobe: 1, max: 980 });
     // 2 · Valderina 2000
-    texto("2000: VALDERINA", W / 2, 300, { tam: 90, w: 700, ls: 4, a: sel(t, 2), brilho: 16 });
-    texto("vereadora · PMDB · os mais votados da cidade", W / 2, 370, { tam: 32, w: 500, a: sel(t, 2, 0.5), cor: "#c9d6e3" });
-    rankTxt(D.v00, 2, 600, 150, 38);
-    texto("a mais votada de Varjota, com 708 votos", W / 2, 1345, { tam: 44, w: 700, a: vis(t, S[2] + 2.4, S[3]), cor: LR, sobe: 1 });
+    texto("2000: VALDERINA", W / 2, 300, { tam: 90, w: 700, ls: 4, a: sel(t, 3), brilho: 16 });
+    texto("vereadora · PMDB · os mais votados da cidade", W / 2, 370, { tam: 32, w: 500, a: sel(t, 3, 0.5), cor: "#c9d6e3" });
+    rankTxt(D.v00, 3, 600, 150, 38);
+    texto("a mais votada de Varjota, com 708 votos", W / 2, 1345, { tam: 44, w: 700, a: vis(t, S[3] + 2.4, S[4]), cor: LR, sobe: 1 });
     // 3 · Valderina 2004
-    texto("2004: VALDERINA DOS POBRES", W / 2, 300, { tam: 66, w: 700, ls: 3, a: sel(t, 3), brilho: 16 });
-    texto("vereadora · PTB · os mais votados da cidade", W / 2, 370, { tam: 32, w: 500, a: sel(t, 3, 0.5), cor: "#c9d6e3" });
-    rankTxt(D.v04, 3, 600, 150, 38);
-    texto("1.238 votos: recorde de vereador em Varjota por 20 anos", W / 2, 1345, { tam: 36, w: 700, a: vis(t, S[3] + 2.4, S[4]), cor: LR, sobe: 1, max: 980 });
+    texto("2004: VALDERINA DOS POBRES", W / 2, 300, { tam: 66, w: 700, ls: 3, a: sel(t, 4), brilho: 16 });
+    texto("vereadora · PTB · os mais votados da cidade", W / 2, 370, { tam: 32, w: 500, a: sel(t, 4, 0.5), cor: "#c9d6e3" });
+    rankTxt(D.v04, 4, 600, 150, 38);
+    texto("1.238 votos: a maior votação de vereador em Varjota até 2024", W / 2, 1345, { tam: 36, w: 700, a: vis(t, S[4] + 2.4, S[5]), cor: LR, sobe: 1, max: 980 });
     // 4 · 2008
-    texto("2008: VICE DE ELMO MONTE", W / 2, 300, { tam: 70, w: 700, ls: 3, a: sel(t, 4), brilho: 16 });
-    texto("Valderina disputou como vice na chapa de Elmo · PSB", W / 2, 370, { tam: 30, w: 500, a: sel(t, 4, 0.5), cor: "#c9d6e3", max: 980 });
-    rankTxt(D.e08, 4, 560, 150, 38);
-    texto("e Cristina Linhares foi eleita vereadora: 654 votos, 3ª", W / 2, 1345, { tam: 38, w: 700, a: vis(t, S[4] + 2.4, S[5]), cor: LR, sobe: 1, max: 980 });
+    texto("2008: VICE DE ELMO MONTE", W / 2, 300, { tam: 70, w: 700, ls: 3, a: sel(t, 5), brilho: 16 });
+    texto("Valderina disputou como vice na chapa de Elmo · PSB", W / 2, 370, { tam: 30, w: 500, a: sel(t, 5, 0.5), cor: "#c9d6e3", max: 980 });
+    rankTxt(D.e08, 5, 560, 150, 38);
+    texto("e Cristina Linhares foi eleita vereadora: 654 votos, 3ª", W / 2, 1345, { tam: 38, w: 700, a: vis(t, S[5] + 2.4, S[6]), cor: LR, sobe: 1, max: 980 });
     // 5 · 2012
-    texto("2012: VALDERINA PARA PREFEITA", W / 2, 300, { tam: 70, w: 700, ls: 3, a: sel(t, 5), brilho: 16 });
-    texto("candidata a prefeita pelo PTB", W / 2, 370, { tam: 32, w: 500, a: sel(t, 5, 0.5), cor: "#c9d6e3" });
-    rankTxt(D.e12, 5, 560, 150, 40);
-    texto("no mesmo ano, Zé dos Pobres disputou para vereador", W / 2, 1345, { tam: 38, w: 700, a: vis(t, S[5] + 2.4, S[6]), cor: LR, sobe: 1, max: 980 });
+    texto("2012: VALDERINA PARA PREFEITA", W / 2, 300, { tam: 70, w: 700, ls: 3, a: sel(t, 6), brilho: 16 });
+    texto("candidata a prefeita pelo PTB", W / 2, 370, { tam: 32, w: 500, a: sel(t, 6, 0.5), cor: "#c9d6e3" });
+    rankTxt(D.e12, 6, 560, 150, 40);
+    texto("no mesmo ano, Zé dos Pobres disputou para vereador", W / 2, 1345, { tam: 38, w: 700, a: vis(t, S[6] + 2.4, S[7]), cor: LR, sobe: 1, max: 980 });
     // 2 · base do Zé
-    texto("2012: ZÉ DOS POBRES", W / 2, 300, { tam: 68, w: 700, ls: 3, a: sel(t, 6), brilho: 16 });
-    texto("José Ferreira Linhares · PTB · 279 votos · onde estavam", W / 2, 370, { tam: 32, w: 500, a: sel(t, 6, 0.5), cor: "#c9d6e3" });
-    rankTxt(D.ze12, 6, 600, 120, 34);
-    texto("três dos cinco locais ficam na Pedreira", W / 2, 1345, { tam: 44, w: 700, a: vis(t, S[6] + 2.4, S[7]), cor: LR, sobe: 1 });
+    texto("2012: ZÉ DOS POBRES", W / 2, 300, { tam: 68, w: 700, ls: 3, a: sel(t, 7), brilho: 16 });
+    texto("José Ferreira Linhares · PTB · 279 votos · onde estavam", W / 2, 370, { tam: 32, w: 500, a: sel(t, 7, 0.5), cor: "#c9d6e3" });
+    rankTxt(D.ze12, 7, 600, 120, 34);
+    texto("três dos cinco locais ficam na Pedreira", W / 2, 1345, { tam: 44, w: 700, a: vis(t, S[7] + 2.4, S[8]), cor: LR, sobe: 1 });
     // 3 · número
-    texto("O MESMO NÚMERO", W / 2, 300, { tam: 88, w: 700, ls: 4, a: sel(t, 7), brilho: 16 });
-    texto("na urna eletrônica, pelo PTB", W / 2, 370, { tam: 32, w: 500, a: sel(t, 7, 0.5), cor: "#c9d6e3" });
-    texto("14444", W / 2, 870, { tam: 190, w: 700, ls: 12, a: vis(t, S[7] + 0.8, S[8]), cor: LR, brilho: 30 });
-    texto("Zé dos Pobres em 2012 · Aristeu Linhares em 2016", W / 2, 1345, { tam: 40, w: 700, a: vis(t, S[7] + 2, S[8]), cor: "#f3f1ea", sobe: 1 });
+    texto("O MESMO NÚMERO", W / 2, 300, { tam: 88, w: 700, ls: 4, a: sel(t, 8), brilho: 16 });
+    texto("na urna eletrônica, pelo PTB", W / 2, 370, { tam: 32, w: 500, a: sel(t, 8, 0.5), cor: "#c9d6e3" });
+    texto("14444", W / 2, 870, { tam: 190, w: 700, ls: 12, a: vis(t, S[8] + 0.8, S[9]), cor: LR, brilho: 30 });
+    texto("Zé dos Pobres em 2012 · Aristeu Linhares em 2016", W / 2, 1345, { tam: 40, w: 700, a: vis(t, S[8] + 2, S[9]), cor: "#f3f1ea", sobe: 1 });
     // 4 · Aristeu 2016
-    texto("2016: ARISTEU ELEITO", W / 2, 300, { tam: 80, w: 700, ls: 3, a: sel(t, 8), brilho: 16 });
-    texto("509 votos · PTB · locais com mais votos", W / 2, 370, { tam: 32, w: 500, a: sel(t, 8, 0.5), cor: "#c9d6e3" });
-    rankTxt(D.ar16, 8, 600, 120, 34);
-    texto("1º lugar em três locais da Pedreira", W / 2, 1345, { tam: 46, w: 700, a: vis(t, S[8] + 2.4, S[9]), cor: LR, sobe: 1 });
+    texto("2016: ARISTEU ELEITO", W / 2, 300, { tam: 80, w: 700, ls: 3, a: sel(t, 9), brilho: 16 });
+    texto("509 votos · PTB · locais com mais votos", W / 2, 370, { tam: 32, w: 500, a: sel(t, 9, 0.5), cor: "#c9d6e3" });
+    rankTxt(D.ar16, 9, 600, 120, 34);
+    texto("1º lugar em três locais da Pedreira", W / 2, 1345, { tam: 46, w: 700, a: vis(t, S[9] + 2.4, S[10]), cor: LR, sobe: 1 });
     // 5 · Pedreira
-    texto("O LEGADO NA PEDREIRA", W / 2, 300, { tam: 78, w: 700, ls: 3, a: sel(t, 9), brilho: 16 });
-    texto("votos por local · Zé em 2012 (cinza) e Aristeu em 2016 (dourado)", W / 2, 370, { tam: 28, w: 500, a: sel(t, 9, 0.5), cor: "#c9d6e3", max: 980 });
-    D.pedreira.forEach(([n, a, b], k) => { const al = vis(t, S[9] + 0.7 + k * 0.15, S[10]), y = VY + k * VH; texto(n, VX - 30, y + 66, { tam: 30, w: 700, al: "right", a: al, max: 260 }); texto(`${a} → ${b}`, W - RX + 40, y + 10, { tam: 34, w: 700, al: "right", a: al, cor: LR }); });
-    texto("onde o Zé tinha voto, Aristeu cresceu", W / 2, 1345, { tam: 44, w: 700, a: vis(t, S[9] + 2.4, S[10]), cor: LR, sobe: 1 });
+    texto("O LEGADO NA PEDREIRA", W / 2, 300, { tam: 78, w: 700, ls: 3, a: sel(t, 10), brilho: 16 });
+    texto("votos por local · Zé em 2012 (cinza) e Aristeu em 2016 (dourado)", W / 2, 370, { tam: 28, w: 500, a: sel(t, 10, 0.5), cor: "#c9d6e3", max: 980 });
+    D.pedreira.forEach(([n, a, b], k) => { const al = vis(t, S[10] + 0.7 + k * 0.15, S[11]), y = VY + k * VH; texto(n, VX - 30, y + 66, { tam: 30, w: 700, al: "right", a: al, max: 260 }); texto(`${a} → ${b}`, W - RX + 40, y + 10, { tam: 34, w: 700, al: "right", a: al, cor: LR }); });
+    texto("onde o Zé tinha voto, Aristeu cresceu", W / 2, 1345, { tam: 44, w: 700, a: vis(t, S[10] + 2.4, S[11]), cor: LR, sobe: 1 });
     // 6 · trajetória
-    texto("TRÊS ELEIÇÕES DE ARISTEU", W / 2, 300, { tam: 70, w: 700, ls: 3, a: sel(t, 10), brilho: 16 });
-    texto("votos para vereador · a candidatura de 2004 foi indeferida", W / 2, 370, { tam: 28, w: 500, a: sel(t, 10, 0.5), cor: "#c9d6e3", max: 980 });
-    D.traj.forEach(([a, v, s, p], j) => { const al = vis(t, S[10] + 0.8 + j * 0.25, S[11]); texto(fmt(v), CX3[j], PB - (PH * v) / 562 - 30, { tam: 52, w: 700, a: al, cor: s === "suplente" ? "#c9d6e3" : LR }); texto(String(a), CX3[j], PB + 56, { tam: 40, w: 700, a: al }); texto(`${p} · ${s}`, CX3[j], PB + 100, { tam: 26, w: 500, a: al, cor: "#c9d6e3" }); });
-    texto("dois mandatos: 2017 a 2024", W / 2, 1345, { tam: 48, w: 700, a: vis(t, S[10] + 2.4, S[11]), cor: LR, sobe: 1 });
+    texto("TRÊS ELEIÇÕES DE ARISTEU", W / 2, 300, { tam: 70, w: 700, ls: 3, a: sel(t, 11), brilho: 16 });
+    texto("votos para vereador · a candidatura de 2004 foi indeferida", W / 2, 370, { tam: 28, w: 500, a: sel(t, 11, 0.5), cor: "#c9d6e3", max: 980 });
+    D.traj.forEach(([a, v, s, p], j) => { const al = vis(t, S[11] + 0.8 + j * 0.25, S[12]); texto(fmt(v), CX3[j], PB - (PH * v) / 562 - 30, { tam: 52, w: 700, a: al, cor: s === "suplente" ? "#c9d6e3" : LR }); texto(String(a), CX3[j], PB + 56, { tam: 40, w: 700, a: al }); texto(`${p} · ${s}`, CX3[j], PB + 100, { tam: 26, w: 500, a: al, cor: "#c9d6e3" }); });
+    texto("dois mandatos: 2017 a 2024", W / 2, 1345, { tam: 48, w: 700, a: vis(t, S[11] + 2.4, S[12]), cor: LR, sobe: 1 });
     // 7 · PSB 2024
-    texto("2024: A LISTA DO PSB", W / 2, 300, { tam: 80, w: 700, ls: 3, a: sel(t, 11), brilho: 16 });
-    texto("o partido elegeu 5 vereadores", W / 2, 370, { tam: 32, w: 500, a: sel(t, 11, 0.5), cor: "#c9d6e3" });
-    rankTxt(D.psb, 11, 560, 112, 34);
-    texto("553 votos · 6º da lista · suplente", W / 2, 1345, { tam: 46, w: 700, a: vis(t, S[11] + 2.4, S[12]), cor: LR, sobe: 1 });
+    texto("2024: A LISTA DO PSB", W / 2, 300, { tam: 80, w: 700, ls: 3, a: sel(t, 12), brilho: 16 });
+    texto("o partido elegeu 5 vereadores", W / 2, 370, { tam: 32, w: 500, a: sel(t, 12, 0.5), cor: "#c9d6e3" });
+    rankTxt(D.psb, 12, 560, 112, 34);
+    texto("553 votos · 6º da lista · suplente", W / 2, 1345, { tam: 46, w: 700, a: vis(t, S[12] + 2.4, S[13]), cor: LR, sobe: 1 });
     // 8 · Aristeu 2024
-    texto("ONDE ESTÁ O VOTO HOJE", W / 2, 300, { tam: 76, w: 700, ls: 3, a: sel(t, 12), brilho: 16 });
-    texto("2024 · votos de Aristeu por local", W / 2, 370, { tam: 32, w: 500, a: sel(t, 12, 0.5), cor: "#c9d6e3" });
-    rankTxt(D.ar24, 12, 600, 120, 34);
-    texto("novo reduto: Vila Naiara, 22,9% do local", W / 2, 1345, { tam: 44, w: 700, a: vis(t, S[12] + 2.4, S[13]), cor: LR, sobe: 1 });
+    texto("ONDE ESTÁ O VOTO HOJE", W / 2, 300, { tam: 76, w: 700, ls: 3, a: sel(t, 13), brilho: 16 });
+    texto("2024 · votos de Aristeu por local", W / 2, 370, { tam: 32, w: 500, a: sel(t, 13, 0.5), cor: "#c9d6e3" });
+    rankTxt(D.ar24, 13, 600, 120, 34);
+    texto("novo reduto: Vila Naiara, 22,9% do local", W / 2, 1345, { tam: 44, w: 700, a: vis(t, S[13] + 2.4, S[14]), cor: LR, sobe: 1 });
     // 13 · fecho
-    const af = vis(t, S[13] + 0.2, S[14] + 30, 0.6);
+    const af = vis(t, S[14] + 0.2, S[15] + 30, 0.6);
     texto("FAMÍLIA LINHARES", W / 2, 330, { tam: 90, w: 700, ls: 4, a: af, brilho: 20 });
-    quatro(S[13] + 0.3, S[14] + 30);
-    texto("5 MANDATOS DE VEREADOR", W / 2, 1300, { tam: 60, w: 700, ls: 3, a: vis(t, S[13] + 1.4, S[14] + 30, 0.6), cor: LR, brilho: 16, sobe: 1 });
-    texto("Valderina (2), Cristina (1) e Aristeu (2) · 2001 a 2024", W / 2, 1370, { tam: 32, w: 600, a: vis(t, S[13] + 1.8, S[14] + 30, 0.6), sobe: 1 });
-    texto("Fonte: TSE · eleições de 2000 a 2024", W / 2, H - 70, { tam: 22, w: 500, a: af * 0.8, cor: "#8fa6bb" });
+    quatro(S[14] + 0.3, S[15] + 30);
+    texto("6 MANDATOS DE VEREADOR", W / 2, 1300, { tam: 60, w: 700, ls: 3, a: vis(t, S[14] + 1.4, S[15] + 30, 0.6), cor: LR, brilho: 16, sobe: 1 });
+    texto("Zé (1), Valderina (2), Cristina (1) e Aristeu (2) · 1997 a 2024", W / 2, 1370, { tam: 32, w: 600, a: vis(t, S[14] + 1.8, S[15] + 30, 0.6), sobe: 1 });
+    texto("Fonte: TSE · eleições de 1996 a 2024", W / 2, H - 70, { tam: 22, w: 500, a: af * 0.8, cor: "#8fa6bb" });
     marca();
   };
   if (!LIMPO) window.render = Motion.envolver(window.render, ctx, S, { respiro: [7], moldura: { serie: "RAIO-X · VARJOTA", cta: "Comenta: qual lembrança você tem da família Linhares?" } });
