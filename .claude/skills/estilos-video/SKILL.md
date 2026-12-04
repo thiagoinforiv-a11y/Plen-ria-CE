@@ -65,6 +65,7 @@ Os botões do app (lado direito, de y≈900 a 1700) e a descrição do post (de 
 
 ## Nota vira regra
 Quando o Thiago corrigir algo num vídeo ("tira a tarja", "legenda muito embaixo", "corte feio"), corrija e registre a correção como regra nesta skill, com a data, para o próximo já sair certo.
+- 04/12/2026 (Super Feirão): quando o bruto já vem com música, mantenha a trilha original (`som_vlog.py --sem-musica`) e mantenha os efeitos sonoros dos motions (pop nos cartões, whoosh + impacto nos textos gigantes via `whoosh_sfx`). Elementos menores: holofote `tam: 190, larg: 0.62, y: 0.17`; cartões de vidro ~70% do tamanho padrão; `escalaPilula: 0.8`.
 
 ## Padrão de entrega (pedido do Thiago em 14/11/2026: vale para TODO vídeo)
 1. **Narração** sempre (`video/narrar_local.py <id>` gera voz + tempo das palavras aqui mesmo; texto em `narracao.json`, ou em `*.local.json` se for interno).
