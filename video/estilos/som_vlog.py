@@ -27,7 +27,7 @@ def musica(dur, bpm=100):
             x[i:i + m] += lp(pad, 1800) * np.minimum(1, tt / .4) * np.exp(-tt / 3) * .35
         t += pb; k += 1
     return x
-ap = argparse.ArgumentParser(); ap.add_argument("--video", required=True); ap.add_argument("--roteiro", required=True); ap.add_argument("--saida", required=True); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("--video", required=True); ap.add_argument("--roteiro", required=True); ap.add_argument("--saida", required=True); ap.add_argument("--sem-musica", action="store_true", help="mantém o áudio original do vídeo como trilha e só soma os efeitos"); a = ap.parse_args()
 R = json.load(open(a.roteiro)); dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", a.video], capture_output=True, text=True).stdout)
 raw = subprocess.run(["ffmpeg", "-v", "error", "-i", a.video, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True).stdout
 voz = np.frombuffer(raw, dtype=np.float32).astype(float); n = int(dur * SR); voz = np.pad(voz, (0, max(0, n - len(voz))))[:n]
@@ -38,8 +38,9 @@ for p in R.get("pilulas", []): por(whoosh(), p[0] - .35, .6); por(pop(), p[0], .
 for l in R.get("logos", []): por(pop(), l[0], .7)
 if R.get("nome"): por(whoosh(.5), R["nome"][0] - .3, .6)
 for c in R.get("extras_sfx", []): por(pop(), c, .6)
+for c in R.get("whoosh_sfx", []): por(whoosh(.6), c - .35, .7); por(impacto(), c, .45)
 if R.get("final"): por(whoosh(.8), R["final"]["t0"] - .5, .8); por(impacto(), R["final"]["t0"], .8)
-mu = musica(dur); voz /= max(1e-6, np.abs(voz).max()); mu /= max(1e-6, np.abs(mu).max()); fx /= max(1e-6, np.abs(fx).max())
+mu = musica(dur) if not a.sem_musica else np.zeros(n) + 1e-9; voz /= max(1e-6, np.abs(voz).max()); mu /= max(1e-6, np.abs(mu).max()); fx /= max(1e-6, np.abs(fx).max())
 e = lp(np.abs(voz), 4); duck = 1 - .65 * np.clip(e / (np.percentile(e[e > 1e-4], 70) + 1e-9), 0, 1)
 mix = voz * .9 + mu * .22 * duck + fx * .35; mix /= np.abs(mix).max() / .95
 import wave, os
