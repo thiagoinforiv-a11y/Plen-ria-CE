@@ -47,7 +47,7 @@
         ctx.font = `800 64px ${F}`; ctx.letterSpacing = "6px"; ctx.fillStyle = BR; ctx.globalAlpha = sai * k; ctx.fillText(l1, W / 2, y - 10 + (1 - k) * 30);
         const k2 = eback(clamp((t - t0 - 0.15) / 0.4)); ctx.save(); ctx.translate(W / 2, y + 110); ctx.scale(0.6 + 0.4 * k2, 0.6 + 0.4 * k2); let tl = 132; ctx.font = `900 ${tl}px ${F}`; while (ctx.measureText(l2).width > W - 110 && tl > 60) { tl -= 4; ctx.font = `900 ${tl}px ${F}`; } ctx.letterSpacing = "2px"; ctx.fillStyle = VM; ctx.globalAlpha = sai * clamp(k2); ctx.fillText(l2, 0, 0); ctx.restore(); ctx.restore(); } }
       // pílulas no topo
-      for (const [t0, t1, txt, cor] of R.pilulas || []) if (t >= t0 && t <= t1) { const k = eback(clamp((t - t0) / 0.35)), sai = 1 - clamp((t - (t1 - 0.2)) / 0.2); pilula(txt, W / 2, 170, cor, sai * clamp(k), 0.7 + 0.3 * k); }
+      for (const [t0, t1, txt, cor] of R.pilulas || []) if (t >= t0 && t <= t1) { const k = eback(clamp((t - t0) / 0.35)), sai = 1 - clamp((t - (t1 - 0.2)) / 0.2); pilula(txt, W / 2, 170, cor, sai * clamp(k), (0.7 + 0.3 * k) * (R.escalaPilula || 1)); }
       // logos que saltam
       for (const [t0, t1, src, x, y, lw] of R.logos || []) if (t >= t0 && t <= t1) { const im = await carregaImg(src); if (!im) continue; const k = eback(clamp((t - t0) / 0.4)), sai = 1 - clamp((t - (t1 - 0.2)) / 0.2), w = lw * W * (0.5 + 0.5 * k), h = (w * im.height) / im.width;
         ctx.save(); ctx.globalAlpha = sai * clamp(k * 1.5); ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 20; ctx.drawImage(im, x * W - w / 2, y * H - h / 2, w, h); ctx.restore(); }

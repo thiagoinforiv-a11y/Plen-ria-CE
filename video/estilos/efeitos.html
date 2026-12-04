@@ -36,7 +36,7 @@
     cc.clearRect(0, 0, W, H); cc.drawImage(ctx.canvas, 0, 0);
     // HOLOFOTE: luz atrás + texto gigante entre o fundo e a pessoa
     if (hol) { const k = env(t, hol, 0.5), g = ctx.createRadialGradient(AX, AY + 120, 40, AX, AY + 120, 760); g.addColorStop(0, `rgba(255,70,90,${0.55 * k})`); g.addColorStop(0.5, `rgba(120,20,60,${0.35 * k})`); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      ctx.save(); ctx.globalAlpha = k; ctx.textAlign = "center"; let tam = 330; ctx.font = `900 ${tam}px ${F}`; while (ctx.measureText(hol.texto).width > W * 0.9) { tam -= 10; ctx.font = `900 ${tam}px ${F}`; }
+      ctx.save(); ctx.globalAlpha = k; ctx.textAlign = "center"; let tam = hol.tam || 330; ctx.font = `900 ${tam}px ${F}`; while (ctx.measureText(hol.texto).width > W * (hol.larg || 0.9)) { tam -= 10; ctx.font = `900 ${tam}px ${F}`; }
       const yT = hol.y ? hol.y * H : AY - 30, s = 0.85 + 0.15 * eback(clamp((t - hol.t0) / 0.6)); ctx.translate(W / 2, yT); ctx.scale(s, s);
       ctx.shadowColor = hol.cor || "#ff3d5a"; ctx.shadowBlur = 60; ctx.fillStyle = "#ffe9ee"; ctx.fillText(hol.texto, 0, 0); ctx.shadowBlur = 0; ctx.lineWidth = 6; ctx.strokeStyle = hol.cor || "#ff3d5a"; ctx.strokeText(hol.texto, 0, 0); ctx.restore(); }
     // VIDRO: cartões atrás da pessoa
