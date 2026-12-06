@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Lucas da Célia · Varjota</title>
+<style>html, body { margin: 0; background: #070707; } canvas { display: block; width: 540px; height: 960px; }</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="efeitos.js"></script>
+<script src="motion.js"></script>
+<script>
+/* Lucas da Célia · Varjota: raio-X político. Votos: TSE. */
+(async () => {
+  const W = 1080, H = 1920, ctx = document.getElementById("c").getContext("2d");
+  const D = await (await fetch("dados-lucas-celia.json")).json(), G = await (await fetch("geo.json")).json();
+  const AC = "#4fb7ff", LR = "#ffd166", FONT = "Oswald, sans-serif", CINZA = "#c9d6e3";
+  const fmt = (n) => Math.round(n).toLocaleString("pt-BR"), pc = (x, d = 1) => (x * 100).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }) + "%";
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), eout = (x) => 1 - Math.pow(1 - x, 3);
+  const prog = (t, a, b) => clamp((t - a) / (b - a)), vis = (t, a, b, f = 0.45) => Math.min(prog(t, a, a + f), 1 - prog(t, b - f, b));
+  let seed = 3; const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const S = [0, 6, 13, 20, 27, 34, 41, 48, 55, 62, 69, 76, 84]; window.DURACAO = S[S.length - 1];
+  // projeção
+  const CE = { lon: -39.35, lat: -5.25, s: 205 }, FQ = { lon: -40.5195, lat: -4.1716, s: 4300 }, kx = Math.cos((4.2 * Math.PI) / 180);
+  const proj = (lon, lat, v, cy = H * 0.5) => [W / 2 + (lon - v.lon) * v.s * kx, cy - (lat - v.lat) * v.s];
+  const camera = (t) => FQ;
+  const dentro = (x, y, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+  const MAPY = 820, vj = D.contorno;
+  // imagens
+  const img = {}; const carregar = (k, src) => new Promise((ok) => { if (!src) return ok(); const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = ok; i.src = "../" + src; });
+  await Promise.all([["rg", D.foto], ["celia", D.celia], ["marcos", D.marcos]].map(([k, f]) => carregar(k, f)));
+  for (const [n, f, w] of [["Oswald", "oswald-latin-700-normal.woff2", "700"], ["Oswald", "oswald-latin-600-normal.woff2", "500"]]) { const ff = new FontFace(n, `url(fontes/${f})`, { weight: w }); await ff.load(); document.fonts.add(ff); }
+  // formas
+  const N = 2400, P = Array.from({ length: N }, () => ({ s: 0.8 + rnd() * 2.2, ph: rnd() * 6.283, d: rnd() * 0.35, a: 0.35 + rnd() * 0.65 }));
+  const poeira = () => [rnd() * W, rnd() * H, "dust"], forma = {}, encher = (out) => { while (out.length < N) out.push(poeira()); return out.slice(0, N); };
+  forma.poeira = Array.from({ length: N }, () => [rnd() * W, rnd() * H]);
+  const CINZ = "#9fb3c2", RX = 100, RW = 880;
+  const vv = (r) => r[r.length - 2], ranking = (rows, y0, rh, minP = 60) => { const mx = Math.max(...rows.map(vv)), tot = rows.reduce((a, r) => a + vv(r), 0), out = [];
+    rows.forEach((r, k) => { const m = Math.max(minP, Math.round((N * 0.92 * vv(r)) / tot)), w = Math.max(8, (RW * vv(r)) / mx); for (let j = 0; j < m; j++) out.push([RX + rnd() * w, y0 + k * rh + 26 + gauss() * 4, r[r.length - 1] === 1 ? LR : r[r.length - 1] === 0 ? AC : CINZ]); }); return encher(out); };
+  const aneis = (xs, y, r0) => Array.from({ length: N }, (_, i) => { if (i > N * 0.9) return poeira(); const j = i % xs.length, a = rnd() * 6.283, r = r0 + Math.abs(gauss()) * 10; return [xs[j] + Math.cos(a) * r, y + Math.sin(a) * r, j ? AC : LR]; });
+  forma.anel = aneis([W / 2], 800, 225);
+  const borda = (cy) => { const pol = D.contorno, out = [], segs = [];
+    let tot = 0; for (let i = 0; i < pol.length; i++) { const a = proj(...pol[i], FQ, cy), b = proj(...pol[(i + 1) % pol.length], FQ, cy), l = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push([a, b, l]); tot += l; }
+    for (let i = 0; i < N * 0.75; i++) { let r = rnd() * tot, s = 0; while (r > segs[s][2]) { r -= segs[s][2]; s++; } const [a, b, l] = segs[s], k = r / l; out.push([lerp(a[0], b[0], k) + gauss() * 2.5, lerp(a[1], b[1], k) + gauss() * 2.5, rnd() < 0.8 ? AC : LR]); }
+    return encher(out); };
+  forma.mapa = borda(MAPY);
+  // colunas (5 eleições)
+  const PB = 1130, PH = 520, CX5 = [0.14, 0.32, 0.5, 0.68, 0.86].map((k) => W * k);
+  const colunas = (vals, mx, cores) => { const out = [], tot = vals.reduce((a, b) => a + b, 0); vals.forEach((v, j) => { const h = (PH * v) / mx, m = Math.round((N * 0.9 * v) / tot); for (let k = 0; k < m; k++) out.push([CX5[j] - 60 + rnd() * 120, PB - rnd() * h, cores[j]]); }); return encher(out); };
+  const CTA = "Comenta: o que você espera do mandato?", MV = 6;
+  forma.e24 = ranking(D.e24, 500, 78, 60);
+  forma.idade = ranking(D.idades, 560, 110, 120);
+  forma.numero = aneis([W * 0.2, W * 0.5, W * 0.8], 820, 150);
+  forma.ncol = colunas(D.numero.map((r) => r[1]), 1195, [AC, AC, CINZ, CINZ, LR]);
+  forma.voto = (() => { const out = []; borda(MAPY).slice(0, Math.round(N * 0.3)).forEach((p) => out.push([p[0], p[1], CINZ]));
+    D.pontos.forEach(([lon, lat, v, b, sede]) => { const [x, y] = proj(lon, lat, FQ, MAPY), m = Math.round(v * 1.6) + 4, r = 3 + Math.sqrt(v) * 1.4; for (let j = 0; j < m; j++) { const a = rnd() * 6.283, d = Math.abs(gauss()) * r; out.push([x + Math.cos(a) * d, y + Math.sin(a) * d, b === "empréstimos" ? LR : AC]); } });
+    return encher(out); })();
+  forma.bairros = ranking(D.bairros, 540, 120, 120);
+  const X3 = [W * 0.22, W * 0.5, W * 0.78];
+  const colunas3 = (vals, mx, cores) => { const out = [], tot = vals.reduce((a, b) => a + b, 0); vals.forEach((v, j) => { const h = (PH * v) / mx, m = Math.round((N * 0.9 * v) / tot); for (let k = 0; k < m; k++) out.push([X3[j] - 80 + rnd() * 160, PB - rnd() * h, cores[j]]); }); return encher(out); };
+  forma.liceu = colunas3(D.liceu.map((r) => r[1]), 498, [AC, AC, LR]);
+  forma.fracos = aneis([W / 2], 820, 340).map((p) => [p[0], p[1], p[2] === "dust" ? "dust" : "#ff6b6b"]);
+  forma.mdb = aneis(X3, 820, 130);
+  forma.halo = aneis([W / 2], 800, 240);
+  const KF = [[0, "poeira", 0], [1.2, "anel", 2.4], [S[1] + 2.6, "mapa", 2.2], [S[2] + 0.2, "e24", 1.8], [S[3] + 0.2, "idade", 1.8], [S[4] + 0.2, "numero", 1.8], [S[5] + 0.2, "ncol", 1.8], [S[6] + 0.2, "voto", 2.2], [S[7] + 0.2, "bairros", 1.8], [S[8] + 0.2, "liceu", 1.8], [S[9] + 0.2, "fracos", 1.8], [S[10] + 0.2, "mdb", 1.8], [S[11] + 0.2, "halo", 2.2]];
+  const posicao = (t) => { let k = 0; while (k + 1 < KF.length && t >= KF[k + 1][0]) k++; const [t0, nome, dur] = KF[k]; return { ant: k ? forma[KF[k - 1][1]] : forma[nome], cur: forma[nome], t0, dur }; };
+  const fundo = () => { const g = ctx.createRadialGradient(W / 2, H * 0.42, 50, W / 2, H * 0.5, H * 0.8); g.addColorStop(0, "#0f2a40"); g.addColorStop(1, "#03080e"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+  const foto = (k, x, y, r, a, cor = LR, pb = false) => { const i = img[k]; if (!i || a <= 0.01) return; const s = 0.85 + 0.15 * eout(a); ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s);
+    ctx.shadowColor = AC; ctx.shadowBlur = 40; ctx.beginPath(); ctx.arc(0, 0, r + 3, 0, 6.283); ctx.fillStyle = "#f2f2f2"; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.clip(); if (pb) ctx.filter = "grayscale(1)"; const sc = (2 * r) / (i.width * 0.9); ctx.drawImage(i, -i.width * sc * 0.5, -i.height * sc * 0.4, i.width * sc, i.height * sc); ctx.restore();
+    ctx.lineWidth = 6; ctx.strokeStyle = cor; ctx.beginPath(); ctx.arc(0, 0, r + 3, 0, 6.283); ctx.stroke(); ctx.restore(); };
+  const LIMPO = location.search.includes("limpo"), texto = (s, x, y, o = {}) => { const a = o.a == null ? 1 : o.a; if (a <= 0.01 || LIMPO) return; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = o.cor || "#f3f1ea"; ctx.textAlign = o.al || "center";
+    let tam = o.tam || 56; ctx.font = `${o.w || 700} ${tam}px ${FONT}`; ctx.letterSpacing = (o.ls || 0) + "px"; const ls = String(s).split("\n"), lg = Math.max(...ls.map((l) => ctx.measureText(l).width));
+    if (lg > (o.max || 980)) { tam *= (o.max || 980) / lg; ctx.font = `${o.w || 700} ${tam}px ${FONT}`; } if (o.brilho) { ctx.shadowColor = o.cor || "rgba(255,255,255,.6)"; ctx.shadowBlur = o.brilho; }
+    const dy = o.sobe ? (1 - a) * 24 : 0; ls.forEach((l, i) => ctx.fillText(l, x, y + dy + i * (o.lh || tam * 1.18))); ctx.restore(); };
+  const marca = () => { if (LIMPO) return; ctx.save(); ctx.font = `700 19px ${FONT}`; ctx.letterSpacing = "4px"; const s = "PLENÁRIA CE", w = ctx.measureText(s).width + 36, x = W - w - 60, y = H - 130;
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x, y, w, 40, 20); ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.textAlign = "left"; ctx.fillText(s, x + 18, y + 27); ctx.restore(); };
+  const fonte = (a) => texto("Fonte: TSE", W / 2, H - 70, { tam: 22, w: 500, a: a * 0.8, cor: "#8fa6bb" });
+  const contornos = (t, v, cy, a, realce) => { if (a <= 0.01) return; ctx.save(); ctx.lineWidth = 1.4; ctx.strokeStyle = `rgba(255,255,255,${0.16 * a})`; const k = prog(t, 0.2, 2.4);
+    G.mun.forEach((r, ri) => { if (ri / G.mun.length > k * 1.02) return; ctx.beginPath(); r.forEach(([lon, lat], i) => { const [x, y] = proj(lon, lat, v, cy); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke(); });
+    if (realce > 0) { ctx.beginPath(); vj.forEach(([lon, lat], i) => { const [x, y] = proj(lon, lat, v, cy); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.shadowColor = AC; ctx.shadowBlur = 24 * realce; ctx.strokeStyle = `rgba(79,183,255,${0.9 * realce})`; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = `rgba(79,183,255,${0.10 * realce})`; ctx.fill(); }
+    ctx.restore(); };
+  const particulas = (t) => { const { ant, cur, t0, dur } = posicao(t); ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < N; i++) { const p = P[i], k = dur ? ease(clamp(((t - t0) / dur - p.d) / 0.65)) : 1, a0 = ant[i], a1 = cur[i];
+      let x = lerp(a0[0], a1[0], k) + Math.sin(t * 0.9 + p.ph) * 1.6, y = lerp(a0[1], a1[1], k) + Math.cos(t * 0.8 + p.ph) * 1.6; const cv = Math.sin(k * Math.PI) * 60 * (p.d - 0.17); x += cv; y -= cv * 0.6;
+      const c = (k > 0.5 ? a1[2] : a0[2]) || "#fff"; let al = p.a * (0.55 + 0.45 * Math.sin(t * 2 + p.ph * 3) ** 2); if (c === "dust") al *= 0.14; if (c === "#9fb3c2") al *= 0.45; if (c === "#ff6b6b") al *= 1.1;
+      ctx.globalAlpha = clamp(al); ctx.fillStyle = c === "dust" ? "#fff" : c; ctx.beginPath(); ctx.arc(x, y, p.s, 0, 6.283); ctx.fill(); }
+    ctx.restore(); };
+  const sel = (t, i, a = 0.3) => vis(t, S[i] + a, S[i + 1]);
+  const desenhaMapa = (v, cy, a, ver = 1) => { if (a <= 0.01) return; ctx.save(); ctx.lineWidth = 1.3; ctx.strokeStyle = `rgba(255,255,255,${0.14 * a * ver})`;
+    if (ver > 0.01) G.mun.forEach((r) => { ctx.beginPath(); r.forEach(([lon, lat], i) => { const [x, y] = proj(lon, lat, v, cy); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke(); });
+    ctx.beginPath(); D.contorno.forEach(([lon, lat], i) => { const [x, y] = proj(lon, lat, v, cy); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
+    ctx.shadowColor = AC; ctx.shadowBlur = 24; ctx.strokeStyle = `rgba(79,183,255,${0.9 * a})`; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = `rgba(79,183,255,${0.08 * a})`; ctx.fill(); ctx.restore(); };
+  window.render = (t) => {
+    ctx.clearRect(0, 0, W, H); fundo();
+    const a1 = vis(t, S[1] + 0.1, S[2], 0.5); if (a1 > 0.01) { const k = ease(prog(t, S[1] + 0.3, S[1] + 3.0)), v = { lon: lerp(CE.lon, FQ.lon, k), lat: lerp(CE.lat, FQ.lat, k), s: Math.exp(lerp(Math.log(CE.s), Math.log(FQ.s), k)) }; desenhaMapa(v, MAPY, a1, 1 - k * 0.7); }
+    const a7 = vis(t, S[6] + 0.1, S[7], 0.5); desenhaMapa(FQ, MAPY, a7, 0);
+    particulas(t);
+    const rankTxt = (rows, i, y0, rh, tam, fmtv = fmt) => rows.forEach((r, k) => { const al = vis(t, S[i] + 0.7 + k * 0.12, S[i + 1]), y = y0 + k * rh, me = r[r.length - 1] === 1;
+      texto(r[0], RX, y, { tam: me ? tam + 4 : tam, w: me ? 700 : 500, al: "left", a: al, cor: me ? LR : "#f3f1ea", max: 680, brilho: me ? 12 : 0 });
+      texto(fmtv(vv(r)), W - RX, y, { tam: me ? tam + 4 : tam, w: 700, al: "right", a: al, cor: me ? LR : AC }); });
+    const cols = (rows, i, mx, rot, cor) => rows.forEach((r, j) => { const al = vis(t, S[i] + 0.8 + j * 0.2, S[i + 1]); texto(fmt(r[1]), CX5[j], PB - (PH * r[1]) / mx - 26, { tam: 44, w: 700, a: al, cor: cor(j) }); texto(String(r[0]), CX5[j], PB + 50, { tam: 34, w: 700, a: al }); if (rot) texto(rot(r), CX5[j], PB + 90, { tam: 24, w: 500, a: al, cor: "#c9d6e3" }); });
+    const cols3 = (rows, i, mx, cor) => rows.forEach((r, j) => { const al = vis(t, S[i] + 0.8 + j * 0.25, S[i + 1]); texto(fmt(r[1]), X3[j], PB - (PH * r[1]) / mx - 26, { tam: 48, w: 700, a: al, cor: cor(j) }); texto(r[0], X3[j], PB + 50, { tam: 32, w: 700, a: al }); texto(r[2], X3[j], PB + 90, { tam: 26, w: 500, a: al, cor: "#c9d6e3" }); });
+    // 0 · abertura
+    texto("LUCAS DA CÉLIA", W / 2, 320, { tam: 100, w: 700, ls: 4, a: vis(t, 0.8, S[1]), brilho: 30, sobe: 1 });
+    texto("RAIO-X POLÍTICO · VARJOTA", W / 2, 400, { tam: 34, w: 700, ls: 5, a: vis(t, 1.4, S[1]), cor: AC });
+    foto("rg", W / 2, 790, 210, vis(t, 1.8, S[1]), LR);
+    texto("estreia em 2024 · eleito vereador", W / 2, 1100, { tam: 44, w: 600, a: vis(t, 2.2, S[1]), cor: "#c9d6e3", sobe: 1 });
+    texto("834 votos na primeira eleição", W / 2, 1345, { tam: 46, w: 700, a: vis(t, 2.6, S[1]), cor: LR, sobe: 1 });
+    fonte(t > S[1] && t < S[11] ? 1 : 0);
+    // 1 · quem é
+    texto("VARJOTA", W / 2, 300, { tam: 110, w: 700, ls: 8, a: sel(t, 1), brilho: 16 });
+    texto("norte do Ceará · Câmara com 11 vereadores", W / 2, 370, { tam: 30, w: 500, a: sel(t, 1, 0.5), cor: "#c9d6e3" });
+    texto("Wanderson Lucas Rodrigues de Sousa", W / 2, 1290, { tam: 46, w: 700, a: vis(t, S[1] + 3.0, S[2]), sobe: 1, max: 960 });
+    texto("comerciante · nascido em 1999 · MDB", W / 2, 1350, { tam: 32, w: 500, a: vis(t, S[1] + 3.4, S[2]), cor: LR, sobe: 1 });
+    // 2 · 2024
+    texto("2024: A ESTREIA", W / 2, 300, { tam: 92, w: 700, ls: 3, a: sel(t, 2), brilho: 16 });
+    texto("os 11 eleitos para a Câmara · votos", W / 2, 370, { tam: 30, w: 500, a: sel(t, 2, 0.5), cor: "#c9d6e3" });
+    rankTxt(D.e24, 2, 500, 78, 30);
+    texto("834 votos · 6º de 33 candidatos", W / 2, 1400, { tam: 46, w: 700, a: vis(t, S[2] + 2.4, S[3]), cor: LR, sobe: 1 });
+    // 3 · o mais jovem
+    texto("O MAIS JOVEM", W / 2, 300, { tam: 100, w: 700, ls: 4, a: sel(t, 3), brilho: 16 });
+    texto("idade na eleição · os 6 mais jovens entre os eleitos", W / 2, 370, { tam: 28, w: 500, a: sel(t, 3, 0.5), cor: "#c9d6e3", max: 980 });
+    rankTxt(D.idades, 3, 560, 110, 36, (v) => v + " anos");
+    texto("14 anos mais novo que o 2º da lista", W / 2, 1345, { tam: 44, w: 700, a: vis(t, S[3] + 2.4, S[4]), cor: LR, sobe: 1 });
+    texto("média de idade dos eleitos: 47 anos", W / 2, 1405, { tam: 32, w: 500, a: vis(t, S[3] + 2.8, S[4]), cor: "#c9d6e3", sobe: 1 });
+    // 4 · o número
+    texto("15333", W / 2, 300, { tam: 120, w: 700, ls: 10, a: sel(t, 4), brilho: 16, cor: LR });
+    texto("o número na urna, eleição a eleição", W / 2, 370, { tam: 32, w: 500, a: sel(t, 4, 0.5), cor: "#c9d6e3" });
+    [["celia", "Célia", "2008 · 2012"], ["marcos", "Marcos César", "2016 · 2020"], ["rg", "Lucas da Célia", "2024"]].forEach(([k, n, a], j) => { const al = vis(t, S[4] + 0.8 + j * 0.4, S[5]), x = [W * 0.2, W * 0.5, W * 0.8][j]; foto(k, x, 820, 118, al, j === 2 ? LR : AC); texto(n, x, 1030, { tam: 34, w: 700, a: al, max: 320 }); texto(a, x, 1075, { tam: 28, w: 500, a: al, cor: "#c9d6e3" }); });
+    texto("o mesmo número em cinco eleições", W / 2, 1345, { tam: 46, w: 700, a: vis(t, S[4] + 2.4, S[5]), cor: LR, sobe: 1 });
+    // 5 · votos do número
+    texto("O 15333 NAS URNAS", W / 2, 300, { tam: 86, w: 700, ls: 3, a: sel(t, 5), brilho: 16 });
+    texto("votos para vereador com o número · todos eleitos", W / 2, 370, { tam: 28, w: 500, a: sel(t, 5, 0.5), cor: "#c9d6e3", max: 980 });
+    cols(D.numero, 5, 1195, (r) => r[2], (j) => (j === 4 ? LR : j < 2 ? AC : CINZA));
+    texto("Célia: a mais votada em 2008 e 2012", W / 2, 1345, { tam: 42, w: 700, a: vis(t, S[5] + 2.4, S[6]), cor: LR, sobe: 1 });
+    texto("depois, eleita prefeita em 2016", W / 2, 1405, { tam: 32, w: 500, a: vis(t, S[5] + 2.8, S[6]), cor: "#c9d6e3", sobe: 1 });
+    // 6 · mapa
+    texto("ONDE ESTÁ O VOTO", W / 2, 300, { tam: 88, w: 700, ls: 3, a: sel(t, 6), brilho: 16 });
+    texto("votos de 2024, por bairro", W / 2, 370, { tam: 30, w: 500, a: sel(t, 6, 0.5), cor: "#c9d6e3" });
+    { const [sx, sy] = proj(-40.48576, -4.18727, FQ, MAPY), al = vis(t, S[6] + 2.0, S[7]); texto("EMPRÉSTIMOS", sx - 110, sy - 120, { tam: 34, w: 700, al: "right", a: al, cor: LR }); texto("428 votos", sx - 110, sy - 80, { tam: 28, w: 500, al: "right", a: al, cor: LR }); }
+    texto("mais de 9 em cada 10 votos vieram da sede", W / 2, 1345, { tam: 42, w: 700, a: vis(t, S[6] + 2.6, S[7]), cor: LR, sobe: 1 });
+    // 7 · bairros
+    texto("UM BAIRRO DECIDE", W / 2, 300, { tam: 88, w: 700, ls: 3, a: sel(t, 7), brilho: 16 });
+    texto("os 6 bairros que mais votaram nele · 2024", W / 2, 370, { tam: 30, w: 500, a: sel(t, 7, 0.5), cor: "#c9d6e3" });
+    rankTxt(D.bairros, 7, 540, 120, 38);
+    texto("Empréstimos: mais da metade dos votos", W / 2, 1345, { tam: 44, w: 700, a: vis(t, S[7] + 2.4, S[8]), cor: LR, sobe: 1 });
+    // 8 · liceu
+    texto("O REDUTO", W / 2, 300, { tam: 104, w: 700, ls: 6, a: sel(t, 8), brilho: 16 });
+    texto("Liceu Waldir Leopércio · Empréstimos · votos no local", W / 2, 370, { tam: 28, w: 500, a: sel(t, 8, 0.5), cor: "#c9d6e3", max: 980 });
+    cols3(D.liceu, 8, 498, (j) => (j === 2 ? LR : AC));
+    texto("o mais votado do local, como Célia", W / 2, 1345, { tam: 44, w: 700, a: vis(t, S[8] + 2.4, S[9]), cor: LR, sobe: 1 });
+    // 9 · fracos
+    texto("ONDE É FRACO", W / 2, 300, { tam: 96, w: 700, ls: 4, a: sel(t, 9), brilho: 16, cor: "#ff8a8a" });
+    texto("votos em 2024", W / 2, 370, { tam: 32, w: 500, a: sel(t, 9, 0.5), cor: "#c9d6e3" });
+    D.fracos.forEach(([n, v], k) => { const al = vis(t, S[9] + 0.8 + k * 0.25, S[10]), y = 700 + k * 150; texto(n, W / 2, y, { tam: 48, w: 700, a: al, max: 560 }); texto(v === 0 ? "nenhum voto" : fmt(v) + " votos", W / 2, y + 55, { tam: 36, w: 500, a: al, cor: "#ff8a8a" }); });
+    texto("o voto do interior ficou com outros nomes", W / 2, 1345, { tam: 40, w: 700, a: vis(t, S[9] + 2.4, S[10]), cor: LR, sobe: 1, max: 940 });
+    // 10 · MDB
+    texto("O MDB EM 2024", W / 2, 300, { tam: 96, w: 700, ls: 4, a: sel(t, 10), brilho: 16 });
+    texto("os eleitos do partido para a Câmara", W / 2, 370, { tam: 32, w: 500, a: sel(t, 10, 0.5), cor: "#c9d6e3" });
+    D.mdb.forEach(([n, v], j) => { const al = vis(t, S[10] + 0.8 + j * 0.35, S[11]), x = X3[j]; texto(fmt(v), x, 845, { tam: 56, w: 700, a: al, cor: j === 1 ? LR : AC, brilho: 10 }); texto(n, x, 1010, { tam: 30, w: 700, a: al, max: 300 }); texto("votos", x, 1050, { tam: 26, w: 500, a: al, cor: "#c9d6e3" }); });
+    texto("3 das 11 cadeiras", W / 2, 1345, { tam: 50, w: 700, a: vis(t, S[10] + 2.4, S[11]), cor: LR, sobe: 1 });
+    // 11 · fecho
+    const af = vis(t, S[11] + 0.2, S[12] + 30, 0.6);
+    foto("rg", W / 2, 800, 190, vis(t, S[11] + 0.4, S[12] + 30, 0.6), LR);
+    texto("LUCAS DA CÉLIA", W / 2, 360, { tam: 90, w: 700, ls: 4, a: af, brilho: 20 });
+    texto("vereador de Varjota · mandato 2025–2028", W / 2, 430, { tam: 34, w: 500, a: vis(t, S[11] + 0.6, S[12] + 30, 0.6), cor: "#c9d6e3" });
+    texto("834 VOTOS NA ESTREIA", W / 2, 1110, { tam: 66, w: 700, ls: 3, a: vis(t, S[11] + 1.2, S[12] + 30, 0.6), cor: LR, brilho: 16, sobe: 1 });
+    texto("24 anos · o mais jovem da Câmara", W / 2, 1185, { tam: 38, w: 700, a: vis(t, S[11] + 1.6, S[12] + 30, 0.6), sobe: 1 });
+    texto("base nos Empréstimos", W / 2, 1250, { tam: 34, w: 500, a: vis(t, S[11] + 2.0, S[12] + 30, 0.6), cor: AC, sobe: 1 });
+    texto("Fonte: TSE · eleições de 2008 a 2024", W / 2, H - 70, { tam: 22, w: 500, a: af * 0.8, cor: "#8fa6bb" });
+    marca();
+  };
+  if (!LIMPO) window.render = Motion.envolver(window.render, ctx, S, { respiro: [4], moldura: { serie: "RAIO-X · VARJOTA", cta: CTA } });
+  window.render(0); window.pronto = true;
+})();
+</script>
+</body>
+</html>
