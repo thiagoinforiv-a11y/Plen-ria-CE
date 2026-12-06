@@ -119,6 +119,8 @@
     texto("votos para vereador em cada eleição · todas com vitória", W / 2, 370, { tam: 28, w: 500, a: sel(t, 2, 0.5), cor: "#c9d6e3", max: 980 });
     cols(D.traj, 2, 695, (r) => r[2], (j) => (j === 1 ? LR : AC));
     texto("2.890 votos em cinco eleições", W / 2, 1345, { tam: 48, w: 700, a: vis(t, S[2] + 2.4, S[3]), cor: LR, sobe: 1 });
+    texto("o único da Câmara com 5 vitórias e nenhuma derrota*", W / 2, 1405, { tam: 32, w: 500, a: vis(t, S[2] + 3.2, S[3]), cor: "#c9d6e3", sobe: 1, max: 960 });
+    texto("*registros do TSE de 1996 a 2024", W / 2, 1450, { tam: 22, w: 500, a: vis(t, S[2] + 3.2, S[3]) * 0.8, cor: "#8fa6bb" });
     // 3 · 2004
     texto("2004: A ESTREIA", W / 2, 300, { tam: 88, w: 700, ls: 3, a: sel(t, 3), brilho: 16 });
     texto("aos 34 anos, pelo PL · os 8 mais votados · 9 vagas", W / 2, 370, { tam: 28, w: 500, a: sel(t, 3, 0.5), cor: "#c9d6e3", max: 980 });
@@ -170,7 +172,8 @@
     texto("a eleição seguinte", W / 2, 370, { tam: 32, w: 500, a: sel(t, 12, 0.5), cor: "#c9d6e3" });
     texto("FORA DAS URNAS", W / 2, 840, { tam: 80, w: 700, ls: 4, a: vis(t, S[12] + 0.8, S[13]), cor: LR, brilho: 16 });
     texto("não disputou vaga na Câmara", W / 2, 920, { tam: 38, w: 500, a: vis(t, S[12] + 1.2, S[13]), cor: "#c9d6e3" });
-    texto("o mandato terminou em 2024", W / 2, 1345, { tam: 46, w: 700, a: vis(t, S[12] + 2.2, S[13]), cor: LR, sobe: 1 });
+    texto("presidente da Câmara em 2016 e 2020", W / 2, 1345, { tam: 44, w: 700, a: vis(t, S[12] + 2.2, S[13]), cor: LR, sobe: 1 });
+    texto("segundo o vereador", W / 2, 1400, { tam: 28, w: 500, a: vis(t, S[12] + 2.6, S[13]), cor: "#c9d6e3", sobe: 1 });
     // 13 · fecho
     const af = vis(t, S[13] + 0.2, S[14] + 30, 0.6);
     foto("r12", W * 0.24, 820, 120, af, AC, true); foto("rg", W / 2, 800, 170, vis(t, S[13] + 0.4, S[14] + 30, 0.6), LR); foto("r16", W * 0.76, 820, 120, af, AC, true);
@@ -178,7 +181,7 @@
     texto("vereador de Varjota · 2005–2024", W / 2, 430, { tam: 34, w: 500, a: vis(t, S[13] + 0.6, S[14] + 30, 0.6), cor: "#c9d6e3" });
     texto("5 ELEIÇÕES · 5 VITÓRIAS", W / 2, 1110, { tam: 66, w: 700, ls: 3, a: vis(t, S[13] + 1.2, S[14] + 30, 0.6), cor: LR, brilho: 16, sobe: 1 });
     texto("2.890 votos · auge de 695 em 2008", W / 2, 1185, { tam: 38, w: 700, a: vis(t, S[13] + 1.6, S[14] + 30, 0.6), sobe: 1 });
-    texto("base no Centro e no Acampamento DNOCS", W / 2, 1250, { tam: 34, w: 500, a: vis(t, S[13] + 2.0, S[14] + 30, 0.6), cor: AC, sobe: 1 });
+    texto("o único com 5 vitórias e nenhuma derrota", W / 2, 1250, { tam: 34, w: 500, a: vis(t, S[13] + 2.0, S[14] + 30, 0.6), cor: AC, sobe: 1 });
     texto("Fonte: TSE · eleições de 2004 a 2024", W / 2, H - 70, { tam: 22, w: 500, a: af * 0.8, cor: "#8fa6bb" });
     marca();
   };
