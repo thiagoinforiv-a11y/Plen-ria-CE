@@ -17,12 +17,13 @@ def numeros(pal):
     out, i = [], 0
     def lim(w): return re.sub(r"[.,;:!?]$", "", w["p"].lower())
     while i < len(pal):
-        j, tot, cur, tem = i, 0, 0, False
+        j, tot, cur, tem, ult = i, 0, 0, False, None  # ult = valor da última palavra numérica somada
         while j < len(pal):
             w = lim(pal[j])
-            if w in NUM: cur += NUM[w]; tem = True
-            elif w == "mil" and (tem or j == i): tot += (cur or 1) * 1000; cur = 0; tem = True
-            elif w == "e" and tem and j + 1 < len(pal) and (lim(pal[j + 1]) in NUM): pass
+            if w in NUM and (ult is None or ult == "mil"): cur += NUM[w]; tem = True; ult = NUM[w]
+            elif w == "mil" and (tem or j == i) and tot == 0 and ult != "mil": tot += (cur or 1) * 1000; cur = 0; tem = True; ult = "mil"
+            elif w == "e" and tem and j + 1 < len(pal) and lim(pal[j + 1]) in NUM and (ult == "mil" or NUM[lim(pal[j + 1])] < ult) and not (tot and j + 2 < len(pal) and lim(pal[j + 2]) == "mil"):
+                j += 1; w = lim(pal[j]); cur += NUM[w]; ult = NUM[w]
             else: break
             j += 1
             if re.search(r"[.,;:!?]$", pal[j - 1]["p"]): break
