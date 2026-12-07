@@ -28,7 +28,7 @@ def numeros(pal):
             j += 1
             if re.search(r"[.,;:!?]$", pal[j - 1]["p"]): break
         if tem and j > i:
-            v = tot + cur; txt = f"{v:,}".replace(",", ".") if v >= 1000 and not 1900 <= v <= 2100 else str(v)
+            v = tot + cur; voto = j < len(pal) and lim(pal[j]).startswith("voto"); txt = f"{v:,}".replace(",", ".") if v >= 1000 and (voto or not 1900 <= v <= 2100) else str(v)
             fim = pal[j - 1]; pont = re.search(r"[.,;:!?]$", fim["p"])
             if j < len(pal) and lim(pal[j]) in ("por", "porcento") and j + 1 < len(pal) and lim(pal[j + 1]) == "cento": txt += "%"; fim = pal[j + 1]; j += 2
             out.append({**pal[i], "p": txt + (pont.group(0) if pont else ""), "d": round(fim["t"] + fim["d"] - pal[i]["t"], 3)}); i = j
