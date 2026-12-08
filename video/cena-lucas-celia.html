@@ -94,7 +94,7 @@
     ctx.beginPath(); D.contorno.forEach(([lon, lat], i) => { const [x, y] = proj(lon, lat, v, cy); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
     ctx.shadowColor = AC; ctx.shadowBlur = 24; ctx.strokeStyle = `rgba(79,183,255,${0.9 * a})`; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = `rgba(79,183,255,${0.08 * a})`; ctx.fill(); ctx.restore(); };
   window.render = (t) => {
-    ctx.clearRect(0, 0, W, H); fundo();
+    ctx.clearRect(0, 0, W, H); if (!location.search.includes("alfa")) fundo();
     const a1 = vis(t, S[1] + 0.1, S[2], 0.5); if (a1 > 0.01) { const k = ease(prog(t, S[1] + 0.3, S[1] + 3.0)), v = { lon: lerp(CE.lon, FQ.lon, k), lat: lerp(CE.lat, FQ.lat, k), s: Math.exp(lerp(Math.log(CE.s), Math.log(FQ.s), k)) }; desenhaMapa(v, MAPY, a1, 1 - k * 0.7); }
     const a7 = vis(t, S[6] + 0.1, S[7], 0.5); desenhaMapa(FQ, MAPY, a7, 0);
     particulas(t);
