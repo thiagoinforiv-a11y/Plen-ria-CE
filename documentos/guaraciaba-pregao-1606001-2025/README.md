@@ -67,6 +67,26 @@ Duas empresas entraram exatamente no valor estimado. O preço final caiu na fase
 
 Habilitação econômica: índices de liquidez e solvência maiores que 1 ou capital mínimo de 5% do valor estimado, com balanço dos 2 últimos exercícios.
 
+## De onde sai o dinheiro
+
+Não há Secretaria de Comunicação em Guaraciaba do Norte. A estrutura publicada no portal tem Gabinete do Prefeito, Secretaria de Governo e Secretaria de Planejamento e Relações Institucionais, mas nenhuma pasta de comunicação. Cada secretaria paga o próprio contrato com o orçamento da sua manutenção, sempre no elemento de despesa **3.3.90.39.88, Outros Serviços de Terceiros PJ, Publicidade e Propaganda** (termo de referência, item 9.1, e cláusula 14 dos contratos).
+
+| Secretaria | Dotação (programa de trabalho) |
+| --- | --- |
+| Gabinete do Prefeito | 2601.04.122.0002.2.086 Gerenciamento e Manutenção do Gabinete do Prefeito |
+| Meio Ambiente | 2501.04.122.0002.2.082 Gerenciamento e Manutenção da Secretaria do Meio Ambiente |
+| Agricultura, Pecuária e Produção Sustentável | 2001.20.122.0002.2.068 Manutenção das Atividades da Secretaria de Agricultura |
+| Cultura | 1501.13.122.0019.2.090 Manutenção das Atividades da Secretaria de Cultura |
+| Esporte e Lazer | 1313.27.122.0002.2.037 Manutenção das Atividades da Secretaria do Esporte e Lazer |
+| Turismo, Comércio e Empreendedorismo | 1212.23.122.0002.2.035 Manutenção da Secretaria |
+| Proteção Social | 0707.08.122.0002.2.006 Gerenciamento e Manutenção da Secretaria de Assistência Social / FMAS |
+| Políticas da Mulher | 0601.14.122.0002.2.095 Implantação e Funcionamento da Secretaria |
+| Infraestrutura e Serviços Públicos | 0505.15.452.0002.2.002 Manutenção da Secretaria |
+| Saúde | 0808.10.122.0002.2.019 Manutenção dos Serviços da Secretaria de Saúde |
+| Educação | 1901.12.122.0002.2.043 Gerenciamento e Manutenção da Secretaria de Educação |
+
+A **fonte de recurso** (recurso próprio ou vinculado) não aparece no termo de referência nem nos contratos. Ela fica nas notas de empenho, publicadas no Governo Transparente (entidade 12579488), que recusa consulta automática. Para conferir: Despesas, consulta por credor, CNPJ 18.172.206/0001-64 (Lima's) e 13.017.113/0001-41 (E. V. da Frota Junior); cada empenho mostra o código da fonte. Ou pedir os empenhos via Lei de Acesso à Informação.
+
 ## Arquivos
 
 `01-licitacao-pregao-1606001-2025/`
