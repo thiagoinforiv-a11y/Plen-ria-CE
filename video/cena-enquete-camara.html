@@ -76,18 +76,17 @@
     texto("“Como você avalia o mandato?” · Varjota", W / 2, 370, { tam: 34, w: 600, a: vis(t, 1.3, S[1]), cor: AC });
     texto(fmt(R.reduce((a, r) => a + r.tot, 0)), W / 2, 830, { tam: 150, w: 700, a: vis(t, 1.8, S[1]), brilho: 24, cor: LR });
     texto("votos em 11 enquetes", W / 2, 900, { tam: 40, w: 600, a: vis(t, 2.1, S[1]) });
-    texto("um para cada vereador", W / 2, 1400, { tam: 46, w: 700, a: vis(t, 2.6, S[1]), cor: LR, sobe: 1 });
+    texto("um para cada vereador", W / 2, 1300, { tam: 46, w: 700, a: vis(t, 2.6, S[1]), cor: LR, sobe: 1 });
     // 1 · como foi
     tit(t, 1, "ENQUETE, NÃO PESQUISA", "como foi feita");
     R.forEach((r, i) => { const [x, y] = G11[i]; texto(r.nome.split(" ")[0] === "Professora" ? "Inara" : r.nome.replace(" do ", "\ndo ").replace(" da ", "\nda "), x, y - 4, { tam: 24, w: 600, a: vis(t, S[1] + 0.9 + i * 0.08, S[2]), lh: 28, max: 120 }); });
     [["stories do perfil, dezembro de 2026", 0], ["ótimo · bom · ruim · péssimo", 1], ["votou quem quis: sem amostra, sem margem de erro", 2]].forEach(([s, k]) => texto(s, W / 2, 1150 + k * 46, { tam: 30, w: 500, a: vis(t, S[1] + 1.8 + k * 0.3, S[2]), cor: k === 1 ? LR : CINZA }));
     rodape(t, 1, "retrato de quem votou, não da cidade", LR, 42);
     // 2 · ranking
-    tit(t, 2, "A AVALIAÇÃO", "aprovação = ótimo + bom", { tam: 92 });
+    tit(t, 2, "A AVALIAÇÃO", "dourado = ótimo · azul = bom · vermelho = ruim · vinho = péssimo", { tam: 92 });
     [["◀ ruim + péssimo", W * 0.25, RED], ["ótimo + bom ▶", W * 0.75, AC]].forEach(([s, x, c]) => texto(s, x, 430, { tam: 26, w: 600, a: vis(t, S[2] + 1.0, S[3]), cor: c }));
     R.forEach((r, k) => { const al = vis(t, S[2] + 1.0 + k * 0.1, S[3]), y = Y0 + k * RH; texto(r.nome, CXR, y + 8, { tam: 26, w: 600, a: al, max: 360 });
       texto(pct(r.ap), CXR + r.ap * ESC + 12, y + 44, { tam: 28, w: 700, al: "left", a: al, cor: k < 3 ? LR : AC }); texto(pct(r.rep), CXR - r.rep * ESC - 12, y + 44, { tam: 28, w: 700, al: "right", a: al, cor: "#ff8a8a" }); });
-    texto("dourado = ótimo · azul = bom · vermelho = ruim · vinho = péssimo", W / 2, 1340, { tam: 24, w: 500, a: vis(t, S[2] + 2.0, S[3]), cor: CINZA });
     // 3 · top 3
     tit(t, 3, "AS 3 MAIS APROVADAS", "maior soma de ótimo + bom");
     [[1, W * 0.2, 760], [0, W * 0.5, 700], [2, W * 0.8, 760]].forEach(([i, x, y], k) => { const al = vis(t, S[3] + 0.8 + k * 0.3, S[4]), r = R[i]; foto(r.nome, x, y, 110, al, i ? AC : LR); texto(r.nome, x, y + 175, { tam: 32, w: 700, a: al, max: 320 }); texto(pct(r.ap), x, y + 235, { tam: 56, w: 700, a: al, cor: i ? AC : LR, brilho: 10 }); });
