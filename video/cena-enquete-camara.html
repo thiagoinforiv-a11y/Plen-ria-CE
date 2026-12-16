@@ -67,7 +67,7 @@
     ctx.restore(); };
   const sel = (t, i, a = 0.3) => vis(t, S[i] + a, S[i + 1]);
   const tit = (t, i, s, sub, o = {}) => { texto(s, W / 2, 290, { tam: o.tam || 88, w: 700, ls: 3, a: sel(t, i), brilho: 16, cor: o.cor, max: 980 }); texto(sub, W / 2, 360, { tam: 30, w: 500, a: sel(t, i, 0.5), cor: CINZA, max: 980 }); };
-  const rodape = (t, i, s, cor = LR, tam = 44) => texto(s, W / 2, 1400, { tam, w: 700, a: vis(t, S[i] + 2.4, S[i + 1]), cor, sobe: 1, max: 960 });
+  const rodape = (t, i, s, cor = LR, tam = 44) => texto(s, W / 2, 1300, { tam, w: 700, a: vis(t, S[i] + 2.4, S[i + 1]), cor, sobe: 1, max: 960 });
   const aviso = (a) => texto("Enquete nos stories, sem valor científico: votou quem quis. Não é pesquisa eleitoral.", W / 2, H - 70, { tam: 22, w: 500, a: a * 0.85, cor: "#8fa6bb", max: 980 });
   window.render = (t) => {
     ctx.clearRect(0, 0, W, H); fundo(); particulas(t);
@@ -80,14 +80,14 @@
     // 1 · como foi
     tit(t, 1, "ENQUETE, NÃO PESQUISA", "como foi feita");
     R.forEach((r, i) => { const [x, y] = G11[i]; texto(r.nome.split(" ")[0] === "Professora" ? "Inara" : r.nome.replace(" do ", "\ndo ").replace(" da ", "\nda "), x, y - 4, { tam: 24, w: 600, a: vis(t, S[1] + 0.9 + i * 0.08, S[2]), lh: 28, max: 120 }); });
-    [["stories do perfil, dezembro de 2026", 0], ["ótimo · bom · ruim · péssimo", 1], ["votou quem quis: sem amostra, sem margem de erro", 2]].forEach(([s, k]) => texto(s, W / 2, 1290 + k * 50 - 60, { tam: 32, w: 500, a: vis(t, S[1] + 1.8 + k * 0.3, S[2]), cor: k === 1 ? LR : CINZA }));
+    [["stories do perfil, dezembro de 2026", 0], ["ótimo · bom · ruim · péssimo", 1], ["votou quem quis: sem amostra, sem margem de erro", 2]].forEach(([s, k]) => texto(s, W / 2, 1150 + k * 46, { tam: 30, w: 500, a: vis(t, S[1] + 1.8 + k * 0.3, S[2]), cor: k === 1 ? LR : CINZA }));
     rodape(t, 1, "retrato de quem votou, não da cidade", LR, 42);
     // 2 · ranking
     tit(t, 2, "A AVALIAÇÃO", "aprovação = ótimo + bom", { tam: 92 });
     [["◀ ruim + péssimo", W * 0.25, RED], ["ótimo + bom ▶", W * 0.75, AC]].forEach(([s, x, c]) => texto(s, x, 430, { tam: 26, w: 600, a: vis(t, S[2] + 1.0, S[3]), cor: c }));
     R.forEach((r, k) => { const al = vis(t, S[2] + 1.0 + k * 0.1, S[3]), y = Y0 + k * RH; texto(r.nome, CXR, y + 8, { tam: 26, w: 600, a: al, max: 360 });
       texto(pct(r.ap), CXR + r.ap * ESC + 12, y + 44, { tam: 28, w: 700, al: "left", a: al, cor: k < 3 ? LR : AC }); texto(pct(r.rep), CXR - r.rep * ESC - 12, y + 44, { tam: 28, w: 700, al: "right", a: al, cor: "#ff8a8a" }); });
-    texto("dourado = ótimo · azul = bom · vermelho = ruim · vinho = péssimo", W / 2, 1420, { tam: 24, w: 500, a: vis(t, S[2] + 2.0, S[3]), cor: CINZA });
+    texto("dourado = ótimo · azul = bom · vermelho = ruim · vinho = péssimo", W / 2, 1340, { tam: 24, w: 500, a: vis(t, S[2] + 2.0, S[3]), cor: CINZA });
     // 3 · top 3
     tit(t, 3, "AS 3 MAIS APROVADAS", "maior soma de ótimo + bom");
     [[1, W * 0.2, 760], [0, W * 0.5, 700], [2, W * 0.8, 760]].forEach(([i, x, y], k) => { const al = vis(t, S[3] + 0.8 + k * 0.3, S[4]), r = R[i]; foto(r.nome, x, y, 110, al, i ? AC : LR); texto(r.nome, x, y + 175, { tam: 32, w: 700, a: al, max: 320 }); texto(pct(r.ap), x, y + 235, { tam: 56, w: 700, a: al, cor: i ? AC : LR, brilho: 10 }); });
