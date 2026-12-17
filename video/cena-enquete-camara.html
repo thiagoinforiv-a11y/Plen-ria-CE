@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Enquete · Câmara de Varjota</title>
+<style>html, body { margin: 0; background: #070707; } canvas { display: block; width: 540px; height: 960px; }</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="efeitos.js"></script>
+<script src="motion.js"></script>
+<script>
+/* Enquete de avaliação dos 11 vereadores de Varjota (stories do perfil, dez/2026). Enquete, não pesquisa. */
+(async () => {
+  const W = 1080, H = 1920, ctx = document.getElementById("c").getContext("2d");
+  const D = await (await fetch("dados-enquete-camara.json")).json(), R = D.rows;
+  const AC = "#4fb7ff", LR = "#ffd166", RED = "#ff6b6b", RED2 = "#c2414b", FONT = "Oswald, sans-serif", CINZA = "#c9d6e3";
+  const fmt = (n) => Math.round(n).toLocaleString("pt-BR"), pct = (x) => Math.round(x) + "%";
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), eout = (x) => 1 - Math.pow(1 - x, 3);
+  const prog = (t, a, b) => clamp((t - a) / (b - a)), vis = (t, a, b, f = 0.45) => Math.min(prog(t, a, a + f), 1 - prog(t, b - f, b));
+  let seed = 11; const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const S = [0, 6, 13, 22, 29, 36, 43, 50, 57, 65]; window.DURACAO = S[S.length - 1];
+  const img = {}; const carregar = (k, src) => new Promise((ok) => { if (!src) return ok(); const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = ok; i.src = "../" + src; });
+  await Promise.all(R.map((r) => carregar(r.nome, r.foto)));
+  for (const [n, f, w] of [["Oswald", "oswald-latin-700-normal.woff2", "700"], ["Oswald", "oswald-latin-600-normal.woff2", "500"]]) { const ff = new FontFace(n, `url(fontes/${f})`, { weight: w }); await ff.load(); document.fonts.add(ff); }
+  const N = 2400, P = Array.from({ length: N }, () => ({ s: 0.8 + rnd() * 2.2, ph: rnd() * 6.283, d: rnd() * 0.35, a: 0.35 + rnd() * 0.65 }));
+  const poeira = () => [rnd() * W, rnd() * H, "dust"], forma = {}, encher = (out) => { while (out.length < N) out.push(poeira()); return out.slice(0, N); };
+  forma.poeira = Array.from({ length: N }, () => [rnd() * W, rnd() * H]);
+  const CINZ = "#9fb3c2";
+  const aneis = (xs, ys, r0, cores) => Array.from({ length: N }, (_, i) => { if (i > N * 0.9) return poeira(); const j = i % xs.length, a = rnd() * 6.283, r = r0 + Math.abs(gauss()) * 9; return [xs[j] + Math.cos(a) * r, ys[j] + Math.sin(a) * r, cores[j]]; });
+  forma.anel = aneis([W / 2], [800], 230, [LR]);
+  // grade de 11 pontos (as 11 enquetes)
+  const G11 = R.map((_, i) => [W * (0.2 + 0.3 * (i % 3)), 520 + Math.floor(i / 3) * 168]);
+  forma.grade = aneis(G11.map((p) => p[0]), G11.map((p) => p[1]), 62, R.map((_, i) => (i % 2 ? AC : LR)));
+  // ranking divergente: direita = ótimo (dourado) + bom (azul), esquerda = ruim (vermelho) + péssimo (vinho)
+  const CXR = 540, ESC = 4.1, Y0 = 470, RH = 84;
+  forma.rank = (() => { const out = []; R.forEach((r, k) => { const y = Y0 + k * RH + 34, t = r.tot, seg = [[r.o / t, LR, 1], [r.b / t, AC, 1], [r.r / t, RED, -1], [r.p / t, RED2, -1]]; let dx = { 1: 0, "-1": 0 };
+    seg.forEach(([f, c, s]) => { const w = f * 100 * ESC, m = Math.round(f * 190); for (let j = 0; j < m; j++) out.push([CXR + s * (dx[s] + rnd() * w), y + gauss() * 5, c]); dx[s] += w; }); }); return encher(out); })();
+  const fotosForma = (xs, ys, r0, cores) => aneis(xs, ys, r0, cores);
+  forma.top3 = fotosForma([W * 0.2, W * 0.5, W * 0.8], [760, 700, 760], 125, [AC, LR, AC]);
+  forma.meio = (() => { const out = [], mid = R.slice(3, 8); mid.forEach((r, k) => { const y = 560 + k * 140 + 34, w = (760 * r.ap) / 100; for (let j = 0; j < 330; j++) out.push([160 + rnd() * w, y + gauss() * 5, AC]); }); return encher(out); })();
+  forma.div = fotosForma([W * 0.3, W * 0.7], [720, 720], 140, [AC, AC]);
+  forma.rep = (() => { const out = aneis([W / 2], [640], 150, [RED]).slice(0, 1200), r = R[R.length - 1], t = r.tot; let x = 140; [[r.o, LR], [r.b, AC], [r.r, RED], [r.p, RED2]].forEach(([v, c]) => { const w = (800 * v) / t; for (let j = 0; j < Math.round((1000 * v) / t); j++) out.push([x + rnd() * w, 1010 + gauss() * 14, c]); x += w; }); return encher(out); })();
+  const PO = [...R].sort((a, b) => b.tot - a.tot), PB = 1180, PH = 520, CXc = (j) => 95 + j * 89;
+  forma.part = (() => { const out = []; PO.forEach((r, j) => { const h = (PH * r.tot) / 700, m = Math.round(r.tot / 3.2); for (let k = 0; k < m; k++) out.push([CXc(j) - 26 + rnd() * 52, PB - rnd() * h, j === 0 ? LR : AC]); }); return encher(out); })();
+  forma.halo = aneis([W / 2], [760], 250, [LR]);
+  const KF = [[0, "poeira", 0], [1.2, "anel", 2.4], [S[1] + 0.2, "grade", 1.8], [S[2] + 0.2, "rank", 2.2], [S[3] + 0.2, "top3", 1.8], [S[4] + 0.2, "meio", 1.8], [S[5] + 0.2, "div", 1.8], [S[6] + 0.2, "rep", 1.8], [S[7] + 0.2, "part", 1.8], [S[8] + 0.2, "poeira", 2.2]];
+  const posicao = (t) => { let k = 0; while (k + 1 < KF.length && t >= KF[k + 1][0]) k++; const [t0, nome, dur] = KF[k]; return { ant: k ? forma[KF[k - 1][1]] : forma[nome], cur: forma[nome], t0, dur }; };
+  const fundo = () => { const g = ctx.createRadialGradient(W / 2, H * 0.42, 50, W / 2, H * 0.5, H * 0.8); g.addColorStop(0, "#0f2a40"); g.addColorStop(1, "#03080e"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+  const foto = (k, x, y, r, a, cor = LR) => { const i = img[k]; if (!i || a <= 0.01) return; const s = 0.85 + 0.15 * eout(a); ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s);
+    ctx.shadowColor = AC; ctx.shadowBlur = 40; ctx.beginPath(); ctx.arc(0, 0, r + 3, 0, 6.283); ctx.fillStyle = "#f2f2f2"; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.clip(); const sc = (2 * r) / (i.width * 0.9); ctx.drawImage(i, -i.width * sc * 0.5, -i.height * sc * 0.4, i.width * sc, i.height * sc); ctx.restore();
+    ctx.lineWidth = 6; ctx.strokeStyle = cor; ctx.beginPath(); ctx.arc(0, 0, r + 3, 0, 6.283); ctx.stroke(); ctx.restore(); };
+  const LIMPO = location.search.includes("limpo"), texto = (s, x, y, o = {}) => { const a = o.a == null ? 1 : o.a; if (a <= 0.01 || LIMPO) return; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = o.cor || "#f3f1ea"; ctx.textAlign = o.al || "center";
+    let tam = o.tam || 56; ctx.font = `${o.w || 700} ${tam}px ${FONT}`; ctx.letterSpacing = (o.ls || 0) + "px"; const ls = String(s).split("\n"), lg = Math.max(...ls.map((l) => ctx.measureText(l).width));
+    if (lg > (o.max || 980)) { tam *= (o.max || 980) / lg; ctx.font = `${o.w || 700} ${tam}px ${FONT}`; } if (o.brilho) { ctx.shadowColor = o.cor || "rgba(255,255,255,.6)"; ctx.shadowBlur = o.brilho; }
+    const dy = o.sobe ? (1 - a) * 24 : 0; ls.forEach((l, i) => ctx.fillText(l, x, y + dy + i * (o.lh || tam * 1.18))); ctx.restore(); };
+  const marca = () => { if (LIMPO) return; ctx.save(); ctx.font = `700 19px ${FONT}`; ctx.letterSpacing = "4px"; const s = "PLENÁRIA CE", w = ctx.measureText(s).width + 36, x = W - w - 60, y = H - 130;
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x, y, w, 40, 20); ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.textAlign = "left"; ctx.fillText(s, x + 18, y + 27); ctx.restore(); };
+  const particulas = (t) => { const { ant, cur, t0, dur } = posicao(t); ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < N; i++) { const p = P[i], k = dur ? ease(clamp(((t - t0) / dur - p.d) / 0.65)) : 1, a0 = ant[i], a1 = cur[i];
+      let x = lerp(a0[0], a1[0], k) + Math.sin(t * 0.9 + p.ph) * 1.6, y = lerp(a0[1], a1[1], k) + Math.cos(t * 0.8 + p.ph) * 1.6; const cv = Math.sin(k * Math.PI) * 60 * (p.d - 0.17); x += cv; y -= cv * 0.6;
+      const c = (k > 0.5 ? a1[2] : a0[2]) || "#fff"; let al = p.a * (0.55 + 0.45 * Math.sin(t * 2 + p.ph * 3) ** 2); if (c === "dust") al *= 0.14; if (c === CINZ) al *= 0.45;
+      ctx.globalAlpha = clamp(al); ctx.fillStyle = c === "dust" ? "#fff" : c; ctx.beginPath(); ctx.arc(x, y, p.s, 0, 6.283); ctx.fill(); }
+    ctx.restore(); };
+  const sel = (t, i, a = 0.3) => vis(t, S[i] + a, S[i + 1]);
+  const tit = (t, i, s, sub, o = {}) => { texto(s, W / 2, 290, { tam: o.tam || 88, w: 700, ls: 3, a: sel(t, i), brilho: 16, cor: o.cor, max: 980 }); texto(sub, W / 2, 360, { tam: 30, w: 500, a: sel(t, i, 0.5), cor: CINZA, max: 980 }); };
+  const rodape = (t, i, s, cor = LR, tam = 44) => texto(s, W / 2, 1300, { tam, w: 700, a: vis(t, S[i] + 2.4, S[i + 1]), cor, sobe: 1, max: 960 });
+  const aviso = (a) => texto("Enquete nos stories, sem valor científico: votou quem quis. Não é pesquisa eleitoral.", W / 2, H - 70, { tam: 22, w: 500, a: a * 0.85, cor: "#8fa6bb", max: 980 });
+  window.render = (t) => {
+    ctx.clearRect(0, 0, W, H); fundo(); particulas(t);
+    // 0 · abertura
+    texto("A CÂMARA NA ENQUETE", W / 2, 300, { tam: 96, w: 700, ls: 3, a: vis(t, 0.8, S[1]), brilho: 30, sobe: 1 });
+    texto("“Como você avalia o mandato?” · Varjota", W / 2, 370, { tam: 34, w: 600, a: vis(t, 1.3, S[1]), cor: AC });
+    texto(fmt(R.reduce((a, r) => a + r.tot, 0)), W / 2, 830, { tam: 150, w: 700, a: vis(t, 1.8, S[1]), brilho: 24, cor: LR });
+    texto("votos em 11 enquetes", W / 2, 900, { tam: 40, w: 600, a: vis(t, 2.1, S[1]) });
+    texto("um para cada vereador", W / 2, 1300, { tam: 46, w: 700, a: vis(t, 2.6, S[1]), cor: LR, sobe: 1 });
+    // 1 · como foi
+    tit(t, 1, "ENQUETE, NÃO PESQUISA", "como foi feita");
+    R.forEach((r, i) => { const [x, y] = G11[i]; texto(r.nome.split(" ")[0] === "Professora" ? "Inara" : r.nome.replace(" do ", "\ndo ").replace(" da ", "\nda "), x, y - 4, { tam: 24, w: 600, a: vis(t, S[1] + 0.9 + i * 0.08, S[2]), lh: 28, max: 120 }); });
+    [["stories do perfil, dezembro de 2026", 0], ["ótimo · bom · ruim · péssimo", 1], ["votou quem quis: sem amostra, sem margem de erro", 2]].forEach(([s, k]) => texto(s, W / 2, 1150 + k * 46, { tam: 30, w: 500, a: vis(t, S[1] + 1.8 + k * 0.3, S[2]), cor: k === 1 ? LR : CINZA }));
+    rodape(t, 1, "retrato de quem votou, não da cidade", LR, 42);
+    // 2 · ranking
+    tit(t, 2, "A AVALIAÇÃO", "dourado = ótimo · azul = bom · vermelho = ruim · vinho = péssimo", { tam: 92 });
+    [["◀ ruim + péssimo", W * 0.25, RED], ["ótimo + bom ▶", W * 0.75, AC]].forEach(([s, x, c]) => texto(s, x, 430, { tam: 26, w: 600, a: vis(t, S[2] + 1.0, S[3]), cor: c }));
+    R.forEach((r, k) => { const al = vis(t, S[2] + 1.0 + k * 0.1, S[3]), y = Y0 + k * RH; texto(r.nome, CXR, y + 8, { tam: 26, w: 600, a: al, max: 360 });
+      texto(pct(r.ap), CXR + r.ap * ESC + 12, y + 44, { tam: 28, w: 700, al: "left", a: al, cor: k < 3 ? LR : AC }); texto(pct(r.rep), CXR - r.rep * ESC - 12, y + 44, { tam: 28, w: 700, al: "right", a: al, cor: "#ff8a8a" }); });
+    // 3 · top 3
+    tit(t, 3, "AS 3 MAIS APROVADAS", "maior soma de ótimo + bom");
+    [[1, W * 0.2, 760], [0, W * 0.5, 700], [2, W * 0.8, 760]].forEach(([i, x, y], k) => { const al = vis(t, S[3] + 0.8 + k * 0.3, S[4]), r = R[i]; foto(r.nome, x, y, 110, al, i ? AC : LR); texto(r.nome, x, y + 175, { tam: 32, w: 700, a: al, max: 320 }); texto(pct(r.ap), x, y + 235, { tam: 56, w: 700, a: al, cor: i ? AC : LR, brilho: 10 }); });
+    rodape(t, 3, "Professora Inara: 47% de ótimo, o maior índice", LR, 42);
+    // 4 · o meio
+    tit(t, 4, "NO MEIO DA TABELA", "aprovação entre 59% e 67%");
+    R.slice(3, 8).forEach((r, k) => { const al = vis(t, S[4] + 0.8 + k * 0.15, S[5]), y = 560 + k * 140; texto(r.nome, 160, y, { tam: 36, w: 600, al: "left", a: al, max: 600 }); texto(pct(r.ap), 160 + (760 * r.ap) / 100 + 14, y + 46, { tam: 34, w: 700, al: "left", a: al, cor: AC }); });
+    rodape(t, 4, "maioria aprova, mas 1 em cada 3 reprova", LR, 42);
+    // 5 · divididos
+    tit(t, 5, "OPINIÃO DIVIDIDA", "aprovação e reprovação quase iguais");
+    [[8, W * 0.3], [9, W * 0.7]].forEach(([i, x], k) => { const al = vis(t, S[5] + 0.8 + k * 0.4, S[6]), r = R[i]; foto(r.nome, x, 720, 125, al, AC); texto(r.nome, x, 905, { tam: 36, w: 700, a: al, max: 400 }); texto(`${pct(r.ap)} × ${pct(r.rep)}`, x, 975, { tam: 50, w: 700, a: al, cor: LR }); texto("aprova × reprova", x, 1025, { tam: 26, w: 500, a: al, cor: CINZA }); });
+    rodape(t, 5, "Rosa Paulino teve 22% de péssimo", LR, 42);
+    // 6 · maior reprovação
+    { const r = R[R.length - 1]; tit(t, 6, "MAIOR REPROVAÇÃO", "ruim + péssimo", { cor: "#ff8a8a" });
+      foto(r.nome, W / 2, 640, 135, vis(t, S[6] + 0.8, S[7]), RED); texto(r.nome, W / 2, 850, { tam: 44, w: 700, a: vis(t, S[6] + 1.0, S[7]) });
+      [["ótimo", r.o, LR], ["bom", r.b, AC], ["ruim", r.r, "#ff8a8a"], ["péssimo", r.p, "#ff8a8a"]].forEach(([s, v, c], k) => { const al = vis(t, S[6] + 1.4 + k * 0.15, S[7]), x = W * (0.17 + 0.22 * k); texto(pct((100 * v) / r.tot), x, 1110, { tam: 46, w: 700, a: al, cor: c }); texto(s, x, 1155, { tam: 28, w: 500, a: al, cor: CINZA }); });
+      rodape(t, 6, "65% de ruim ou péssimo", "#ff8a8a", 46); }
+    // 7 · participação
+    tit(t, 7, "QUEM MAIS MOVIMENTOU", "votos em cada enquete");
+    PO.forEach((r, j) => { const al = vis(t, S[7] + 0.8 + j * 0.08, S[8]), x = CXc(j), y = PB - (PH * r.tot) / 700; texto(fmt(r.tot), x, y - 18, { tam: 26, w: 700, a: al, cor: j === 0 ? LR : "#f3f1ea" });
+      ctx.save(); ctx.globalAlpha = al; if (!LIMPO) { ctx.translate(x + 8, PB + 22); ctx.rotate(-Math.PI / 2.6); ctx.font = `600 22px ${FONT}`; ctx.fillStyle = CINZA; ctx.textAlign = "right"; ctx.fillText(r.nome.replace("Professora ", "Prof. "), 0, 0); } ctx.restore(); });
+    rodape(t, 7, "de 437 a 656 votos por enquete", LR, 44);
+    // 8 · fecho
+    const af = vis(t, S[8] + 0.2, S[9] + 30, 0.6);
+    texto("A CÂMARA NA ENQUETE", W / 2, 330, { tam: 84, w: 700, ls: 3, a: af, brilho: 20 });
+    R.forEach((r, i) => { const a = vis(t, S[8] + 0.5 + i * 0.07, S[9] + 30, 0.6), col = i % 4, lin = Math.floor(i / 4), n = lin === 2 ? 3 : 4, x = W / 2 + (col - (n - 1) / 2) * 200, y = 560 + lin * 230; foto(r.nome, x, y, 72, a, i < 3 ? LR : i === R.length - 1 ? RED : AC); texto(pct(r.ap), x, y + 115, { tam: 34, w: 700, a, cor: i < 3 ? LR : "#f3f1ea" }); });
+    texto("aprovação de cada vereador", W / 2, 1230, { tam: 34, w: 500, a: vis(t, S[8] + 1.4, S[9] + 30, 0.6), cor: CINZA });
+    aviso(Math.max(vis(t, S[1] + 0.3, S[2]), af));
+    marca();
+  };
+  if (!LIMPO) window.render = Motion.envolver(window.render, ctx, S, { respiro: [3], moldura: { serie: "ENQUETE · VARJOTA", cta: "Comenta: concorda com o resultado?" } });
+  window.render(0); window.pronto = true;
+})();
+</script>
+</body>
+</html>
